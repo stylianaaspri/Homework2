@@ -50,7 +50,7 @@ public class Cell {
     
     
     public boolean hasAnts(){
-        return antsIds != null && antIds.length > 0;
+        return antIds != null && antIds.length > 0;
     }
 
 
@@ -113,7 +113,7 @@ public class Cell {
     }
 
     public void addScent(int time){
-        if(time == null)
+        if(times == null)
             times = new int[] { time };
         else{
             int [] updated = Arrays.copyOf(times, times.length + 1);
@@ -124,7 +124,7 @@ public class Cell {
     }
 
     public void updateScent(int curTime, int elapsed){
-        if(time == null || times.length == 0){
+        if(times == null || times.length == 0){
             scentAmount = 0;
             times = null;
             return;
@@ -134,10 +134,10 @@ public class Cell {
         for(int t : times){
             // A scent unit expires when (curTime - t) > elapsed
             if (curTime - t <= elapsed)
-                remaining[keppCount++] = t; 
+                remaining[keepCount++] = t; 
         }
         if(keepCount == 0){
-            times == null;
+            times = null;
             scentAmount = 0;
         }
         else{
@@ -172,10 +172,12 @@ public class Cell {
             }
             if(scentAmount > 0)
                 text += "Currently it is annotated with " + scentAmount + " units of scent.\n";
+            
+            int antsCount = 0 ;
             if(antIds == null)
                 antsCount = 0;
             else
-                antsCount = antsIds.length;
+                antsCount = antIds.length;
 
             if(antsCount == 0)
                 text += "At present there are no ants on it.";
