@@ -153,38 +153,40 @@ public class Cell {
     }
 
      
-    public String toString(){
-        String text = "";
+    public String toString() {
+    String text = "";
 
-        if (hasNest){
-            text += "Cell thet has a nest.\n";
-            if(foodAmount > 0)
-                text += "The nest has " + foodAmount + " stored seeds.\n";
-            else
-                text += "There are no seeds.\n";
-            }
-            else{
-                text += "Cell that does not have a nest.\n";
-                if(foodAmount > 0)
-                    text += "The cell has "  + foodAmount + " seeds for collection.\n";
-                else
-                    text += "There are no seeds.\n";
-            }
-            if(scentAmount > 0)
-                text += "Currently it is annotated with " + scentAmount + " units of scent.\n";
-            
-            int antsCount = 0 ;
-            if(antIds == null)
-                antsCount = 0;
-            else
-                antsCount = antIds.length;
+    if (hasNest) {
+        text += "\tCell that has a nest.\n";
+        if (foodAmount > 0)
+            text += "\t\t- The nest has " + foodAmount + " stored seeds.\n";
+        else
+            text += "\t\t- There are no seeds.\n";
+    } 
+    else {
+        text += "\tCell that does not have a nest.\n";
+        if (foodAmount > 0)
+            text += "\t\t- The cell has " + foodAmount + " seeds for collection.\n";
+        else
+            text += "\t\t- There are no seeds.\n";
+    }
 
-            if(antsCount == 0)
-                text += "At present there are no ants on it.";
-            else
-                text += "At present there are " + antsCount + " ants on it.";
-            return text;
-        }
+    if (scentAmount > 0)
+        text += "\t\t- Currently it is annotated with " + scentAmount + " units of scent.\n";
+
+    int antsCount = 0;
+    if (antIds == null)
+        antsCount = 0;
+    else
+        antsCount = antIds.length;
+
+    if (antsCount == 0)
+        text += "\t\t- At present there are no ants on it.";
+    else
+        text += "\t\t- At present there are " + antsCount + " ants on it.";
+
+    return text;
+}
        
 }
 

@@ -92,46 +92,55 @@ public class CellGrid {
 
     }
 
-    public void draw(){
-        StdDraw.clear(Color.DARK_GRAY);
-        StdDraw.setXscale(0, size);
-        StdDraw.setYscale(0, size);
+    public void draw() {
+    StdDraw.clear(Color.DARK_GRAY);
+    StdDraw.setXscale(-0.5, size + 0.5);
+    StdDraw.setYscale(-0.5, size + 0.5);
 
-        // Draw grid lines 
-        StdDraw.setPenColor(Color.WHITE);
-        StdDraw.setPenRadius(0.005);
-        for (int i = 0; i <= size; i++) {
-            StdDraw.line(i, 0, i, size);
-            StdDraw.line(0, i, size, i);
-        }
+    // Draw grid lines
+    StdDraw.setPenColor(Color.WHITE);
+    StdDraw.setPenRadius(0.005);
+    for (int i = 0; i <= size; i++) {
+        StdDraw.line(i, 0, i, size);
+        StdDraw.line(0, i, size, i);
+    }
 
-        // Draw nests and seed sources
-        for (int x = 0; x < size; x++) 
-            for (int y = 0; y < size; y++) {
-                Cell c = grid[x][y];
+    // Draw seed sources inside cells (x + 0.5, y + 0.5)
+    for (int x = 0; x < size; x++) 
+        for (int y = 0; y < size; y++) {
+            Cell c = grid[x][y];
+            if (!c.withNest() && c.hasFood()) {
                 double cx = x + 0.5;
                 double cy = y + 0.5;
+                StdDraw.setPenColor(Color.BLACK);
+                StdDraw.filledCircle(cx, cy, 0.22);
+            }
+        }
+    
 
-                if (c.withNest()) {
-                    if (c.hasFood()) {
-                        StdDraw.setPenColor(Color.WHITE);
-                        StdDraw.filledCircle(cx, cy, 0.28);
-                        StdDraw.setPenColor(Color.BLACK);
-                        StdDraw.filledCircle(cx, cy, 0.18);
-                    } 
-                    else {
-                        StdDraw.setPenColor(Color.WHITE);
-                        StdDraw.filledCircle(cx, cy, 0.26);
-                    }
-                } 
-                else if (c.hasFood()) {
+    // Draw nests at grid intersections (x, y)
+    for (int x = 0; x < size; x++) 
+        for (int y = 0; y < size; y++) {
+            Cell c = grid[x][y];
+            if (c.withNest()) {
+                if (c.hasFood()) {
+                    StdDraw.setPenColor(Color.WHITE);
+                    StdDraw.filledCircle(x, y, 0.34);
                     StdDraw.setPenColor(Color.BLACK);
-                    StdDraw.filledCircle(cx, cy, 0.22);
+                    StdDraw.filledCircle(x, y, 0.22);
+                } 
+                else {
+                    StdDraw.setPenColor(Color.WHITE);
+                    StdDraw.filledCircle(x, y, 0.32);
                 }
             }
-        
-        StdDraw.show();
-    }
+        }
+    
+
+    StdDraw.show();
+}
+
+    
 }
     
     

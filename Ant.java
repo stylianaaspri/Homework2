@@ -31,7 +31,7 @@ public class Ant {
     public Ant(CellGrid grid, int Id, String col, int [] NestPos){
         terain = grid;
         id = Id;
-        color = new String(col);
+        color = col;
         pos = new int[2];
         nestPos = new int[2];
         nestPos[0] = NestPos[0];
@@ -53,10 +53,10 @@ public class Ant {
         return previousX == x && previousY == y;
     }
 
-    public boolean isAt(int x, int y){
+   public boolean isAt(int x, int y){
         return pos[0] == x && pos[1] == y;
-    }
 
+}
     public int getId(){
         return id;
     }
@@ -95,152 +95,154 @@ public class Ant {
             nextCell.addAnt(id);
     }
 
-    // Takes one step while searching for food without carrying a seed
+    
     private void searchFood(int time) {
-        int[][] allNeighbors = new int[4][2];
-        int allCount = 0;
+    int[][] allNeighbors = new int[4][2];
+    int allCount = 0;
 
-        int[][] dirs = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
-        int n = terain.getSize();
+    int[][] dirs = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
+    int n = terain.getSize();
 
-        // Collect all valid orthogonal neighbors inside the grid
-        for (int i = 0; i < dirs.length; i++) {
-            int nx = pos[0] + dirs[i][0];
-            int ny = pos[1] + dirs[i][1];
-            if (nx >= 0 && nx < n && ny >= 0 && ny < n) {
-                allNeighbors[allCount][0] = nx;
-                allNeighbors[allCount][1] = ny;
-                allCount++;
-            }
+    // Collect all valid orthogonal neighbors inside the grid
+    for (int i = 0; i < dirs.length; i++) {
+        int nx = pos[0] + dirs[i][0];
+        int ny = pos[1] + dirs[i][1];
+        if (nx >= 0 && nx < n && ny >= 0 && ny < n) {
+            allNeighbors[allCount][0] = nx;
+            allNeighbors[allCount][1] = ny;
+            allCount++;
         }
+    }
 
-        if (allCount == 0) 
-            return;
+    if (allCount == 0) 
+        return;
+    
+
+    // Avoid stepping back to the immediately previous cell when alternatives exist
+    int[][] candidates = new int[allCount][2];
+    int candCount = 0;
+    for (int i = 0; i < allCount; i++) {
+        int nx = allNeighbors[i][0];
+        int ny = allNeighbors[i][1];
+        if (!wasAt(nx, ny)) {
+            candidates[candCount][0] = nx;
+            candidates[candCount][1] = ny;
+            candCount++;
+        }
+    }
+
+    if (candCount == 0) {
+        candidates = allNeighbors;
+        candCount = allCount;
+    }
+
+    // Compute scent values for candidate cells once
+    int[] scents = new int[candCount];
+    int maxScent = 0;
+    for (int i = 0; i < candCount; i++) {
+        Cell c = terain.getCell(candidates[i][0], candidates[i][1]);
+        int s = (c != null) ? c.getScent() : 0;
+        scents[i] = s;
+        if (s > maxScent) 
+            maxScent = s;
         
+    }
 
-        // Avoid stepping back to the immediately previous cell when alternatives exist
-        int[][] candidates = new int[allCount][2];
-        int candCount = 0;
-        for (int i = 0; i < allCount; i++) {
-            int nx = allNeighbors[i][0];
-            int ny = allNeighbors[i][1];
-            if (!wasAt(nx, ny)) {
-                candidates[candCount][0] = nx;
-                candidates[candCount][1] = ny;
-                candCount++;
-            }
-        }
+    int[][] chosen = new int[candCount][2];
+    int chosenCount = 0;
 
-        if (candCount == 0) {
-            for (int i = 0; i < allCount; i++) {
-                candidates[i][0] = allNeighbors[i][0];
-                candidates[i][1] = allNeighbors[i][1];
-            }
-            candCount = allCount;
-        }
-
-        // Prefer candidate cells with the highest positive scent
-        int maxScent = 0;
+    if (maxScent > 0) {
         for (int i = 0; i < candCount; i++) {
-            Cell c = terain.getCell(candidates[i][0], candidates[i][1]);
-            if (c != null && c.getScent() > maxScent) 
-                maxScent = c.getScent();
-            
-        }
-
-        int[][] chosen = new int[candCount][2];
-        int chosenCount = 0;
-
-        if (maxScent > 0) {
-            for (int i = 0; i < candCount; i++) {
-                Cell c = terain.getCell(candidates[i][0], candidates[i][1]);
-                if (c != null && c.getScent() == maxScent) {
-                    chosen[chosenCount][0] = candidates[i][0];
-                    chosen[chosenCount][1] = candidates[i][1];
-                    chosenCount++;
-                }
+            if (scents[i] == maxScent) {
+                chosen[chosenCount][0] = candidates[i][0];
+                chosen[chosenCount][1] = candidates[i][1];
+                chosenCount++;
             }
-        } else {
-            for (int i = 0; i < candCount; i++) {
-                chosen[i][0] = candidates[i][0];
-                chosen[i][1] = candidates[i][1];
-            }
-            chosenCount = candCount;
         }
+    } 
+    else {
+        for (int i = 0; i < candCount; i++) {
+            chosen[i][0] = candidates[i][0];
+            chosen[i][1] = candidates[i][1];
+        }
+        chosenCount = candCount;
+    }
 
-        int pick = rand.nextInt(chosenCount);
-        stepTo(chosen[pick][0], chosen[pick][1]);
+    int pick = rand.nextInt(chosenCount);
+    stepTo(chosen[pick][0], chosen[pick][1]);
 
-        // Pick up a seed if the destination is not a nest and has food
-        Cell landed = terain.getCell(pos[0], pos[1]);
-        if (landed != null && !landed.withNest() && landed.hasFood()) {
-            landed.getFood();
-            carriesFood = true;
-            justFoundFood = true;
+    // Pick up one seed if the destination cell is not a nest and has food
+    Cell landed = terain.getCell(pos[0], pos[1]);
+    if (landed != null && !landed.withNest() && landed.hasFood()) {
+        landed.getFood();
+        carriesFood = true;
+        justFoundFood = true;
+    }
+}
+
+    
+   private void goBackNest(int time) {
+    int[][] neighbors = new int[4][2];
+    int count = 0;
+
+    int[][] dirs = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
+    int n = terain.getSize();
+
+    // Collect all valid orthogonal neighbors inside the grid
+    for (int i = 0; i < dirs.length; i++) {
+        int nx = pos[0] + dirs[i][0];
+        int ny = pos[1] + dirs[i][1];
+        if (nx >= 0 && nx < n && ny >= 0 && ny < n) {
+            neighbors[count][0] = nx;
+            neighbors[count][1] = ny;
+            count++;
         }
     }
 
-    // Takes one step back toward the nest while carrying a seed and leaves scent
-    private void goBackNest(int time) {
-        int[][] neighbors = new int[4][2];
-        int count = 0;
+    if (count == 0) 
+        return;
+    
 
-        int[][] dirs = { { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } };
-        int n = terain.getSize();
+    // Compute Manhattan distances to the ant's nest and find the minimum
+    int[] dists = new int[count];
+    int bestDist = Math.abs(neighbors[0][0] - nestPos[0]) + Math.abs(neighbors[0][1] - nestPos[1]);
+    dists[0] = bestDist;
 
-        for (int i = 0; i < dirs.length; i++) {
-            int nx = pos[0] + dirs[i][0];
-            int ny = pos[1] + dirs[i][1];
-            if (nx >= 0 && nx < n && ny >= 0 && ny < n) {
-                neighbors[count][0] = nx;
-                neighbors[count][1] = ny;
-                count++;
-            }
+    for (int i = 1; i < count; i++) {
+        int dist = Math.abs(neighbors[i][0] - nestPos[0]) + Math.abs(neighbors[i][1] - nestPos[1]);
+        dists[i] = dist;
+        if (dist < bestDist) 
+            bestDist = dist;
+    }
+
+    // Collect all neighbors tied for the shortest distance
+    int[][] bestNeighbors = new int[count][2];
+    int bestCount = 0;
+    for (int i = 0; i < count; i++) {
+        if (dists[i] == bestDist) {
+            bestNeighbors[bestCount][0] = neighbors[i][0];
+            bestNeighbors[bestCount][1] = neighbors[i][1];
+            bestCount++;
         }
+    }
 
-        if (count == 0) 
-            return;
-        
+    int pick = rand.nextInt(bestCount);
+    stepTo(bestNeighbors[pick][0], bestNeighbors[pick][1]);
 
-        // Find minimum Manhattan distance to the ant's nest
-        int bestDist = Math.abs(neighbors[0][0] - nestPos[0]) + Math.abs(neighbors[0][1] - nestPos[1]);
-        for (int i = 1; i < count; i++) {
-            int dist = Math.abs(neighbors[i][0] - nestPos[0]) + Math.abs(neighbors[i][1] - nestPos[1]);
-            if (dist < bestDist) 
-                bestDist = dist;
-        }
-
-        int[][] bestNeighbors = new int[count][2];
-        int bestCount = 0;
-        for (int i = 0; i < count; i++) {
-            int dist = Math.abs(neighbors[i][0] - nestPos[0]) + Math.abs(neighbors[i][1] - nestPos[1]);
-            if (dist == bestDist) {
-                bestNeighbors[bestCount][0] = neighbors[i][0];
-                bestNeighbors[bestCount][1] = neighbors[i][1];
-                bestCount++;
-            }
-        }
-
-        int pick = rand.nextInt(bestCount);
-        stepTo(bestNeighbors[pick][0], bestNeighbors[pick][1]);
-
-        Cell landed = terain.getCell(pos[0], pos[1]);
-        if (landed != null) {
-            // Deposit one unit of scent at the current time step
+    Cell landed = terain.getCell(pos[0], pos[1]);
+    if (landed != null) {
+        // Deliver the seed upon reaching the ant's own nest
+        if (isAtNest()) {
+            landed.putFood();
+            carriesFood = false;
+            justReturnedToNestWithFood = true;
+        } 
+        else {
+            // Leave one unit of scent along the path back to the nest
             landed.addScent(time);
-
-            // Deliver seed upon reaching the nest
-            if (isAtNest()) {
-                landed.putFood();
-                carriesFood = false;
-                justReturnedToNestWithFood = true;
-            }
         }
-
-        
-
     }
-
+}
 
     public String toString() {
         String label = color + " Ant-" + id + " at (" + pos[0] + "," + pos[1] + "). ";
